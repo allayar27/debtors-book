@@ -31,7 +31,6 @@
   <!--sweet alert2-->
   <link rel="stylesheet" type="text/css" href="{{ asset('/admin/plugins/sweetalert2/sweetalert2.min.css') }}">
 
-  <script src="https://cdn.jsdelivr.net/gh/alpinejs/alpine@v2.x.x/dist/alpine.min.js" defer></script>
   
   
 
@@ -83,8 +82,11 @@
         </a>
         <div class="dropdown-menu" aria-labelledby="navbarDropdown">
             <a class="dropdown-item" href="{{ route('user.profile') }}" x-ref="profileLink">Профиль</a>
-            <a class="dropdown-item" href="{{ route('user.profile') }}" x-ref="changePasswordLink">Изменить пароль</a>
-            
+            <div class="dropdown-divider"></div>
+            <form action="{{ route('logout') }}" method="POST">
+                @csrf
+                <button type="submit" class="dropdown-item">Выйти</button>
+            </form>
         </div>
       </li> 
 						<!-- end: User Dropdown -->
@@ -148,7 +150,6 @@
 <script src="/admin/dist/js/demo.js"></script>
 <!-- AdminLTE dashboard demo (This is only for demo purposes) -->
 <script src="/admin/dist/js/pages/dashboard.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta2/dist/js/bootstrap.min.js"></script>
 
 <script src="{{ asset('/admin/plugins/select2/js/select2.min.js') }}"></script>
 

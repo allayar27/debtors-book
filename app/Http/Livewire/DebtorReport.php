@@ -11,29 +11,30 @@ class DebtorReport extends Component
     use WithPagination;
 
     protected $paginationTheme = 'bootstrap';
-    public $search;
-    private $debtors;
+    public string $search = '';
+    public string $from = '';
+    public string $to = '';
 
-
-    public function search()
+    public function updated(): void
     {
-       $this->debtors = Debtor::when($this->search, function($query) {
-            $query->where('name', 'like', '%'. $this->search.'%');
-        });
+        $this->resetPage();
     }
-
-
-
 
     public function render()
     {
-        if($this->debtors === null){
-           $debtors = $this->debtors = Debtor::whereHas('transactions')->select(['id', 'name', 'balance']);
+        $dates = validator(['from' => $this->from, 'to' => $this->to], [
+            'from' => 'nullable|date_format:Y-m-d',
+            'to' => 'nullable|date_format:Y-m-d'.($this->from ? '|after_or_equal:from' : ''),
+        ]);
+        if ($dates->fails()) {
+            return view('livewire.reports.debtor-report', ['totals' => null]);
         }
+
+        $cards = Debtor::ledger(auth()->id(), $this->from, $this->to);
         return view('livewire.reports.debtor-report', [
-            'debtors' => $debtors->paginate(2)
+            'totals' => Debtor::totals($cards),
+            'debtors' => $cards->when(trim($this->search), fn ($q, $name) => $q->where('name', 'like', '%'.$name.'%'))
+                ->orderBy('name')->orderBy('id')->paginate(10),
         ]);
     }
-
-
 }

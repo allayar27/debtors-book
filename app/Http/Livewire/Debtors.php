@@ -4,6 +4,8 @@ namespace App\Http\Livewire;
 
 use App\Models\Debtor;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Url;
 use Livewire\Component; 
 use Livewire\WithPagination;
 
@@ -14,6 +16,16 @@ class Debtors extends Component
     protected $paginationTheme = 'bootstrap';
     protected $listeners = ['deleteConfirmed' => 'delete'];
     public $search;
+    #[Url]
+    public string $status = '';
+
+    public function updated($field): void
+    {
+        if (in_array($field, ['status', 'search', 'perPage', 'orderBy'], true)) {
+            $this->resetPage();
+            $this->reset(['selectPageRows', 'selectedRows']);
+        }
+    }
     public $debtor;
     public $debtor_id, $name, $phone, $reserve_phone;
     public $selectedRows = [];
@@ -40,12 +52,12 @@ class Debtors extends Component
     {
         $validate = $this->validate([
             'name' => 'required',
-            'phone' => 'required|integer|min:9|unique:debtors'
+            'phone' => ['required', 'integer', 'min:9', Rule::unique('debtors')->where('user_id', auth()->id())]
         ]);
 
-        Debtor::create($validate);
+        auth()->user()->debtors()->create($validate);
         $this->resetInput();
-        $this->dispatchBrowserEvent('close-create-modal', ['message' => 'должник создан успешно!']);
+        $this->dispatch('close-create-modal', message: 'должник создан успешно!');
     }
 
 
@@ -56,7 +68,7 @@ class Debtors extends Component
 
     public function showDebtorInfo(int $id)
     {
-        $debtor = Debtor::findOrFail($id);
+        $debtor = Debtor::forOwner(auth()->id())->findOrFail($id);
         $this->debtor_id = $debtor->id;
         $this->name = $debtor->name;
         $this->phone = $debtor->phone;
@@ -68,7 +80,7 @@ class Debtors extends Component
     public function edit(int $id)
     {
         $this->resetInput();
-        $debtor = Debtor::findOrFail($id);
+        $debtor = Debtor::forOwner(auth()->id())->findOrFail($id);
         $this->debtor = $debtor;
         $this->name = $debtor->name;
         $this->phone = $debtor->phone;
@@ -79,34 +91,36 @@ class Debtors extends Component
 
     public function update()
     {
+        $debtor = Debtor::forOwner(auth()->id())->findOrFail($this->debtor->id);
         $validate = $this->validate([
             'name' => 'required',
-            'phone' => 'required|integer|min:9|unique:debtors,phone,'.$this->debtor->id,
+            'phone' => ['required', 'integer', 'min:9', Rule::unique('debtors')->where('user_id', auth()->id())->ignore($debtor->id)],
         ]);
 
         if($this->reserve_phone){
             $validate['reserve_phone'] = $this->reserve_phone;
         }
         
-        DB::table('debtors')->where('id', $this->debtor->id)->update($validate);
+        $debtor->update($validate);
 
-        $this->dispatchBrowserEvent('hide-edit-modal', ['message' => 'должник обновлено успешно!']);
+        $this->dispatch('hide-edit-modal', message: 'должник обновлено успешно!');
         $this->resetInput();
     }
 
 
     public function deleteConfirm(int $id)
     {
-        $this->debtor = $id;
-        $this->dispatchBrowserEvent('delete-confirm');
+        $this->debtor = Debtor::forOwner(auth()->id())->findOrFail($id)->id;
+        $this->dispatch('delete-confirm');
     }
 
 
     public function delete()
     {
-        $debtor = Debtor::find($this->debtor);
-        $debtor->delete();
-        $this->dispatchBrowserEvent('deleted', ['message' => 'должник удалено успешно!']);
+        if (!$this->removeCards([$this->debtor])) {
+            return;
+        }
+        $this->dispatch('deleted', message: 'должник удалено успешно!');
     }
 
 
@@ -126,7 +140,11 @@ class Debtors extends Component
 
     public function getDebtorsProperty()
     {
-       return DB::table('debtors')->when($this->search, function($query, $search) {
+       return Debtor::ledger(auth()->id())
+            ->when($this->status === 'active', fn ($q) => $q->where('remaining', '>', 0))
+            ->when($this->status === 'closed', fn ($q) => $q->where('entries', '>', 0)->where('remaining', 0))
+            ->when($this->status === 'empty', fn ($q) => $q->where('entries', 0))
+            ->when($this->search, function($query, $search) {
             $query->where('name', 'like', '%'. $search.'%');
         })->orderBy('id', $this->orderBy)->paginate($this->perPage);
     }
@@ -134,11 +152,31 @@ class Debtors extends Component
  
     public function deleteSelectedRows()
     {
-        Debtor::whereIn('id', $this->selectedRows)->delete();
-        $this->dispatchBrowserEvent('deleted', ['message' => 'все выбранные должники удалены.']);
+        if (!$this->removeCards($this->selectedRows)) {
+            return;
+        }
+        $this->dispatch('deleted', message: 'все выбранные должники удалены.');
         $this->reset(['selectPageRows', 'selectedRows']);
     }
     
+
+    private function removeCards($ids): bool
+    {
+        $this->resetErrorBag('delete');
+        return DB::transaction(function () use ($ids) {
+            $cards = Debtor::forOwner(auth()->id())->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
+            if ($cards->count() !== count(array_unique($ids))) {
+                $this->addError('delete', 'Выберите должников из своей книги.');
+                return false;
+            }
+            if ($cards->contains(fn ($card) => $card->transactions()->exists())) {
+                $this->addError('delete', 'У этого должника есть история операций. Удаление недоступно.');
+                return false;
+            }
+            $cards->each->delete();
+            return true;
+        });
+    }
 
     public function render()
     {

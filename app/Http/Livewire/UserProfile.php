@@ -28,7 +28,7 @@ class UserProfile extends Component
 
         auth()->user()->update(['avatar' => $path]);
 
-        $this->dispatchBrowserEvent('avatar updated', ['message' => 'аватар пользователя обновлено успешно!']);
+        $this->dispatch('avatar updated', message: 'аватар пользователя обновлено успешно!');
     }
 
     public function updateProfile()
@@ -40,8 +40,8 @@ class UserProfile extends Component
 
         auth()->user()->update($validate);
         
-        $this->emit('nameChanged', auth()->user()->name);
-        $this->dispatchBrowserEvent('profileUpdated', ['message' => 'профиль обновлено успешно!']);
+        $this->dispatch('nameChanged', name: auth()->user()->name);
+        $this->dispatch('profileUpdated', message: 'профиль обновлено успешно!');
     }
 
 
@@ -59,11 +59,11 @@ class UserProfile extends Component
             $user->save();
 
             $this->reset();
-            $this->dispatchBrowserEvent('password changed', ['message' => 'пароль успешно изменено!']);
+            $this->dispatch('password changed', message: 'пароль успешно изменено!');
         }
         else{
             $this->reset();
-            $this->dispatchBrowserEvent('error updating password', ['message' => 'действующий пароль введен неправильно!']);
+            $this->dispatch('error updating password', message: 'действующий пароль введен неправильно!');
         }
     }
     public function render()

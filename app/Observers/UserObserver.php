@@ -11,7 +11,7 @@ class UserObserver
 
     public function created(User $user)
     {
-        $admin = $user->whereId(1)->get();
+        $admin = User::where('role', 'admin')->get();
         Notification::send($admin, new UserNotification($user));
     }
 

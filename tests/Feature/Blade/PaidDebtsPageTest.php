@@ -18,9 +18,9 @@ class PaidDebtsPageTest extends TestCase
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)->get(route('paid-debts'));
-        $response->assertStatus(200);
+        $response->assertRedirect(route('transaction-history', ['type' => 'debit']));
 
-        $response->assertSee(__('No paid debts not found'));
+        $this->get(route('transaction-history', ['type' => 'debit']))->assertSee('Нет операций');
     }
 
 
@@ -30,14 +30,14 @@ class PaidDebtsPageTest extends TestCase
 
         Transaction::factory()->create([
             'user_id' => $user->id,
-            'debtor_id' => Debtor::factory()->create()->id,
+            'debtor_id' => Debtor::factory()->for($user)->create()->id,
             'received_amount' => 100.00,
             'transaction_remark' => 'debits_remark',
             'transaction_type' => 'debit'
         ]);
 
         $response = $this->actingAs($user)->get(route('paid-debts'));
-        $response->assertStatus(200);
+        $response->assertRedirect(route('transaction-history', ['type' => 'debit']));
 
         $response->assertDontSee(__('No paid debts not found'));
     }

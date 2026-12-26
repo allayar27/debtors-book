@@ -14,8 +14,8 @@ class DatabaseSeeder extends Seeder
      */
     public function run()
     {
-        User::factory(2)->create();
-        Debtor::factory(2)->create();
+        $users = User::factory(2)->create();
+        Debtor::factory(2)->for($users->first())->create();
 
     }
 }

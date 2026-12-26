@@ -1,0 +1,7 @@
+interface:
+  display_name: "Ревью Git"
+  short_description: "Проверка состава коммита, ветки и изменений перед PR"
+  default_prompt: "$git-review Проверь, что попадёт в следующий коммит и что осталось вне индекса."
+
+policy:
+  allow_implicit_invocation: true

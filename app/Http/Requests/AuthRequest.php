@@ -17,7 +17,7 @@ class AuthRequest extends FormRequest
     {
         return [
 
-            'email' => 'required|string|email|exists:users',
+            'email' => 'required|string|email',
             'password' => 'required|string|min:8'
 
         ];
@@ -26,7 +26,6 @@ class AuthRequest extends FormRequest
     public function messages()
     {
         return [
-            'email.exists' => 'Пользователь с таким логином не существует!',
             'password.min' => 'Пароль должен быть не менее 8 символов!',
 
         ];

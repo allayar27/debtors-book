@@ -4,6 +4,7 @@ namespace Tests\Feature\Component;
 
 use App\Http\Livewire\Debtors;
 use App\Models\Debtor;
+use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -52,7 +53,7 @@ class DebtorsTest extends TestCase
         $user = User::factory()->create();
         $this->actingAs($user)->get('/home/debtors')->assertOk();
 
-        $debtor = Debtor::factory()->create([
+        $debtor = Debtor::factory()->for($user)->create([
             'id' => 1,
             'name' => 'Debtor',
             'phone' => 123456789
@@ -60,7 +61,7 @@ class DebtorsTest extends TestCase
 
         Livewire::test(Debtors::class)
                 ->call('deleteConfirm', $debtor->id)
-                ->assertDispatchedBrowserEvent('delete-confirm')
+                ->assertDispatched('delete-confirm')
                 ->call('delete');
 
         $this->assertDatabaseMissing('debtors', ['id' => 1]);
@@ -69,8 +70,26 @@ class DebtorsTest extends TestCase
 
     public function test_the_debtors_component_can_render()
     {
-        $component = Livewire::test(Debtors::class);
-        $component->assertStatus(200);
+        $component = $this->actingAs(User::factory()->create());
+        Livewire::test(Debtors::class)->assertStatus(200);
+    }
+
+    public function test_bulk_delete_rejects_the_entire_selection_when_one_card_has_history()
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $selected = Debtor::factory()->for($user)->create();
+        $kept = Debtor::factory()->for($user)->create();
+        $selectedTransaction = Transaction::factory()->create(['user_id' => $user->id, 'debtor_id' => $selected->id, 'transaction_type' => 'credit', 'pay_amount' => 100, 'transaction_remark' => 'selected']);
+
+        Livewire::test(Debtors::class)->set('selectedRows', [$selected->id, $kept->id])
+            ->call('deleteSelectedRows')->assertHasErrors('delete');
+
+        $this->assertDatabaseHas('debtors', ['id' => $selected->id]);
+        $this->assertDatabaseHas('transactions', ['id' => $selectedTransaction->id]);
+        $this->assertDatabaseHas('debtors', ['id' => $kept->id]);
+        Livewire::test(Debtors::class)->set('selectedRows', [$kept->id])->call('deleteSelectedRows')->assertDispatched('deleted');
+        $this->assertDatabaseMissing('debtors', ['id' => $kept->id]);
     }
 
 }

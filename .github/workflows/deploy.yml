@@ -6,28 +6,37 @@ on:
   pull_request:
     branches: [ "production" ]
 
+permissions:
+  contents: read
+
 jobs:
   laravel-tests:
-
     runs-on: ubuntu-latest
-
+    timeout-minutes: 30
     steps:
-      - uses: shivammathur/setup-php@15c43e89cdef867065b0213be354c2841860869e
+      - uses: actions/checkout@v7
         with:
-          php-version: '7.4'
-      - uses: actions/checkout@v3
-      - name: Copy .env
-        run: php -r "file_exists('.env') || copy('.env.example', '.env');"
-      - name: Install Dependencies
-        run: composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
-      - name: Generate key
-        run: php artisan key:generate
-      - name: Create Database
+          persist-credentials: false
+      - name: Prepare local Docker configuration
         run: |
-          mkdir -p database
-          touch database/database.sqlite
-      - name: Execute tests (Unit and Feature tests) via PHPUnit
-        env:
-          DB_CONNECTION: sqlite
-          DB_DATABASE: database/database.sqlite
-        run: vendor/bin/phpunit
+          cp .env.example .env
+          echo "APP_UID=$(id -u)" >> "$GITHUB_ENV"
+      - name: Validate and build Docker PHP 8.3
+        run: |
+          docker compose config --quiet
+          docker compose build app
+          docker compose up -d --wait db app
+      - name: Install locked dependencies
+        run: |
+          docker compose exec -T app composer install --no-interaction --prefer-dist --no-progress
+          docker compose exec -T app composer validate --no-check-publish --strict
+          docker compose exec -T app composer check-platform-reqs
+          docker compose exec -T app composer audit --locked
+      - name: Migration tests on isolated MySQL database
+        run: docker compose exec -T app vendor/bin/phpunit --colors=never
+      - name: Docker logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Stop project containers
+        if: always()
+        run: docker compose down

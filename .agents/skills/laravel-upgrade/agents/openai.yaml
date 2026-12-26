@@ -1,0 +1,4 @@
+interface:
+  display_name: "Обновление PHP и Laravel"
+  short_description: "Поэтапный переход с Laravel 8 и PHP 7.4 на PHP 8.3"
+  default_prompt: "$laravel-upgrade Сравни цели Laravel 10 и 11 на PHP 8.3, покажи блокеры и план без правок."

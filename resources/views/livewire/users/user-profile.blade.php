@@ -35,7 +35,7 @@
                                         };
                                         reader.readAsDataURL($refs.image.files[0]);
                                     " />
-                                <img x-on:click="$refs.image.click()" class="profile-user-img img-circle" x-bind:src="imagePreview ? imagePreview : '/backend/dist/img/user4-128x128.jpg'" alt="User profile picture">
+                                <img id="profileImage" x-on:click="$refs.image.click()" class="profile-user-img img-circle" x-bind:src="imagePreview ? imagePreview : '/backend/dist/img/user4-128x128.jpg'" alt="User profile picture">
                             </div>
 
                             <h3 class="profile-username text-center">{{ auth()->user()->name }}</h3>
@@ -156,16 +156,11 @@
     </style>
 @endpush
 
-@push('alpine-plugins')
-    <!-- Alpine Plugins -->
-    <script defer src="https://unpkg.com/@alpinejs/persist@3.x.x/dist/cdn.min.js"></script>
-@endpush
-
 @push('js')
 <script>
     $(document).ready(function () {
-        Livewire.on('nameChanged', (changedName) => {
-            $('[x-ref="username"]').text(changedName);
+        Livewire.on('nameChanged', ({ name }) => {
+            $('[x-ref="username"]').text(name);
         })
     });
 </script>

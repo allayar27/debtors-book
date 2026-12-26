@@ -1,0 +1,7 @@
+interface:
+  display_name: "Проверка безопасности Laravel"
+  short_description: "Проверка доступа к долгам, платежам и выгрузкам"
+  default_prompt: "$security-review Проверь контроль доступа и безопасную обработку платежей в изменениях."
+
+policy:
+  allow_implicit_invocation: true

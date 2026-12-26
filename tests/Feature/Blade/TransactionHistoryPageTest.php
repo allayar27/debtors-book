@@ -18,6 +18,6 @@ class TransactionHistoryPageTest extends TestCase
         $response = $this->actingAs($user)->get(route('transaction-history'));
 
         $response->assertStatus(200);
-        $response->assertSee( __('No data not found'));
+        $response->assertSee( 'Нет операций');
     }
 }

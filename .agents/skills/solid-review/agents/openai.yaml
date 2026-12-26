@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ревью SOLID"
+  short_description: "Проверка обязанностей классов и контрактов PHP"
+  default_prompt: "$solid-review Проверь изменённые классы на нарушения SOLID с примерами последствий."

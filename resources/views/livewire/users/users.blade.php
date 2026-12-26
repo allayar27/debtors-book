@@ -6,11 +6,11 @@
         <div class="row mb-2">
             <div class="col-sm-6">
                 <div class="float-left">
-                    <select class="custom-select" wire:model="orderBy" style="width: auto;" data-sortOrder>
+                    <select class="custom-select" wire:model.live="orderBy" style="width: auto;" data-sortOrder>
                       <option value="ASC">по возрастанию</option>
                       <option value="DESC">по убыванию</option>
                     </select>
-                    <select class="custom-select" wire:model="perPage" style="width: auto;" data-sortOrder>
+                    <select class="custom-select" wire:model.live="perPage" style="width: auto;" data-sortOrder>
                         <option value="5">5</option>
                         <option value="15">15</option>
                         <option value="25">25</option>
@@ -33,7 +33,7 @@
             <div class="col-sm-6">
               <div class="float-left">
                 <div class="input-group input-group-sm ml-5" style="width: 250px;">
-                    <input type="text" wire:model="search" name="table_search" class="form-control float-right" placeholder="Search">
+                    <input type="text" wire:model.live="search" name="table_search" class="form-control float-right" placeholder="Search">
                     <div class="input-group-append">
                         <i class="btn btn-default">
                           <i class="fas fa-search"></i>
@@ -42,7 +42,7 @@
                 </div>
               </div>
               <ol class="breadcrumb float-sm-right">
-                <button wire:click.prevent="addNew()" data-bs-toggle="modal" data-bs-target="#createModal" class="btn btn-sm btn-primary"><i class="fa fa-plus-circle mr-1"></i>Добавить</button>
+                <button wire:click.prevent="addNew()" data-toggle="modal" data-target="#createModal" class="btn btn-sm btn-primary"><i class="fa fa-plus-circle mr-1"></i>Добавить</button>
               </ol>
             </div>
 
@@ -52,7 +52,7 @@
             <tr>
               <th scope="col" width="1%">
                 <div class="icheck-primary d-inline ml-2">
-                  <input wire:model="selectPageRows" type="checkbox" value="" name="todo2" id="todoCheck2">
+                  <input wire:model.live="selectPageRows" type="checkbox" value="" name="todo2" id="todoCheck2">
                   <label for="todoCheck2"></label>
                 </div>
               </th>
@@ -60,6 +60,7 @@
               <th scope="col" width="3%">Аватар</th>
               <th scope="col" width="10%">Имя</th>
               <th scope="col" width="10%">Email</th>
+              <th scope="col" width="10%">Роль</th>
               <th scope="col" width="10%">Дата регистраций</th>
               <th scope="col" width="1%" colspan="2">Действия</th>
             </tr>
@@ -69,7 +70,7 @@
                     <tr>
                       <th scope="row">
                         <div  class="icheck-primary d-inline ml-2">
-                          <input wire:model="selectedRows" type="checkbox" value="{{ $user->id }}" name="todo2" id="{{ $user->id }}">
+                          <input wire:model.live="selectedRows" type="checkbox" value="{{ $user->id }}" name="todo2" id="{{ $user->id }}" @disabled($user->isAdmin())>
                           <label for="{{ $user->id }}"></label>
                         </div>
                       </th>
@@ -81,16 +82,19 @@
                           {{ $user->name }}
                         </td>
                         <td>{{ $user->email }}</td>
+                        <td><span class="badge {{ $user->isAdmin() ? 'badge-primary' : 'badge-light' }}">{{ $user->isAdmin() ? 'Администратор' : 'Пользователь' }}</span></td>
                         <td>{{ $user->created_at }}</td>
                         <td>
-                            <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#editModal" wire:click.prevent="edit({{ $user->id }})">
+                            <button class="btn btn-sm btn-primary" data-toggle="modal" data-target="#editModal" wire:click.prevent="edit({{ $user->id }})">
                                 <i class="fas fa-edit"></i>
                             </button>
                         </td>
                         <td>
+                          @unless($user->isAdmin())
                             <button type="button" class="btn btn-sm btn-danger"  wire:click.prevent="deleteConfirm({{ $user->id }})">
                                 <i class="fas fa-trash"></i>
                             </button>
+                          @endunless
                         </td>
                     </tr>
                 @endforeach
@@ -110,7 +114,7 @@
                   <h5 class="modal-title" id="exampleModalLabel">
                     <span>Добавить нового пользователя</span>
                   </h5> 
-                  <button type="button" wire:click.prevent="closeModal" class="close" data-bs-dismiss="modal" aria-label="Close">
+                  <button type="button" wire:click.prevent="closeModal" class="close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                   </button>
                 </div>
@@ -134,6 +138,14 @@
                       <label for="exampleInputEmail1">Подтвердите пароль</label>
                       <input type="password" name="password_confirmation" wire:model.defer="password_confirmation" class="form-control" id="password-confirmation" placeholder="подтвержения паролья">
                       @error('password_confirmaiton') <span class="text-danger">{{ $message }}</span>@enderror
+                  </div>
+                  <div class="form-group">
+                    <label for="create-role">Роль</label>
+                    <select id="create-role" wire:model="role" class="form-control @error('role') is-invalid @enderror">
+                      <option value="user">Пользователь</option>
+                      <option value="admin">Администратор</option>
+                    </select>
+                    @error('role') <span class="invalid-feedback">{{ $message }}</span> @enderror
                   </div>
                   <div class="form-group">
                     <label for="customFile">Фото профиля</label>
@@ -166,7 +178,7 @@
                   </div>
                 </div>
                 <div class="modal-footer">
-                  <button type="button" wire:click.prevent="closeModal" class="btn btn-secondary" data-bs-dismiss="modal"><i class="fa fa-times mr-1"></i>Отмена</button>
+                  <button type="button" wire:click.prevent="closeModal" class="btn btn-secondary" data-dismiss="modal"><i class="fa fa-times mr-1"></i>Отмена</button>
                   <button type="submit" class="btn btn-primary"><i class="fa fa-save mr-1"></i>
                     <span>Сохранить</span>
                   </button>
@@ -186,11 +198,19 @@
                 <h5 class="modal-title" id="exampleModalLabel">
                   <span>Изменить пользователя</span>
                 </h5>
-                <button type="button" wire:click.prevent="closeModal" class="close" data-bs-dismiss="modal" aria-label="Close">
+                <button type="button" wire:click.prevent="closeModal" class="close" data-dismiss="modal" aria-label="Close">
                   <span aria-hidden="true">&times;</span>
                 </button>
               </div>
               <div class="modal-body">
+                <div class="form-group">
+                    <label for="edit-role">Роль</label>
+                    <select id="edit-role" wire:model="role" class="form-control @error('role') is-invalid @enderror">
+                      <option value="user">Пользователь</option>
+                      <option value="admin">Администратор</option>
+                    </select>
+                    @error('role') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                </div>
                 <div class="form-group">
                     <label for="name">Имя</label>
                     <input type="text" name="name" wire:model.defer="name" class="form-control" id="name" placeholder="Enter name">
@@ -233,7 +253,7 @@
                 </div>
               </div>
               <div class="modal-footer">
-                <button type="button" wire:click.prevent="closeModal" class="btn btn-secondary" data-bs-dismiss="modal"><i class="fa fa-times mr-1"></i>Отмена</button>
+                <button type="button" wire:click.prevent="closeModal" class="btn btn-secondary" data-dismiss="modal"><i class="fa fa-times mr-1"></i>Отмена</button>
                 <button type="submit" class="btn btn-primary"><i class="fa fa-save mr-1"></i>
                   <span>Изменить</span>
                 </button>
@@ -282,7 +302,7 @@
       confirmButtonText: 'Да, удалить!'
     }).then((result) => {
     if (result.isConfirmed) {
-      Livewire.emit('deleteConfirmed')
+      Livewire.dispatch('deleteConfirmed')
       }
     })
   })

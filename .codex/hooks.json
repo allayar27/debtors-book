@@ -1,0 +1,28 @@
+{
+    "description": "One-way Telegram notifications from Codex hooks.",
+    "hooks": {
+        "Stop": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "php \"$(git rev-parse --show-toplevel)\/.codex\/hooks\/telegram_codex.php\"",
+                        "timeout": 25
+                    }
+                ]
+            }
+        ],
+        "PermissionRequest": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "php \"$(git rev-parse --show-toplevel)\/.codex\/hooks\/telegram_codex.php\"",
+                        "timeout": 25,
+                        "statusMessage": "Уведомление в Telegram"
+                    }
+                ]
+            }
+        ]
+    }
+}

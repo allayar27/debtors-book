@@ -18,9 +18,9 @@ class DebtsPageTest extends TestCase
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)->get(route('debts'));
-        $response->assertStatus(200);
+        $response->assertRedirect(route('transaction-history', ['type' => 'credit']));
 
-        $response->assertSee(__('No debts not found'));
+        $this->get(route('transaction-history', ['type' => 'credit']))->assertSee('Нет операций');
     }
 
 
@@ -30,15 +30,15 @@ class DebtsPageTest extends TestCase
 
         Transaction::factory()->create([
             'user_id' => $user->id,
-            'debtor_id' => Debtor::factory()->create()->id,
+            'debtor_id' => Debtor::factory()->for($user)->create()->id,
             'pay_amount' => 100.00,
             'transaction_remark' => 'debts_remark',
             'transaction_type' => 'credit'
         ]);
 
         $response = $this->actingAs($user)->get(route('debts'));
-        $response->assertStatus(200);
+        $response->assertRedirect(route('transaction-history', ['type' => 'credit']));
 
-        $response->assertDontSee(__('No data not found'));
+        $this->get(route('transaction-history', ['type' => 'credit']))->assertSee('debts_remark');
     }
 }

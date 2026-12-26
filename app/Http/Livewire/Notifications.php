@@ -56,7 +56,7 @@ class Notifications extends Component
     public function deleteSelectedRows()
     {
         Auth::user()->notifications()->whereIn('id', $this->selectedRows)->delete();
-        $this->dispatchBrowserEvent('deleted', ['message' => 'все выбранные успешно удалены.']);
+        $this->dispatch('deleted', message: 'все выбранные успешно удалены.');
         $this->reset(['selectPageRows', 'selectedRows']);
     }
 
@@ -64,7 +64,7 @@ class Notifications extends Component
     public function MarkAsReadSelectedRows()
     {
         Auth::user()->unreadNotifications->whereIn('id', $this->selectedRows)->markAsRead();
-        $this->dispatchBrowserEvent('MarkedAsRead', ['message' => 'все выбранные помечены, как прочитанное.']);
+        $this->dispatch('MarkedAsRead', message: 'все выбранные помечены, как прочитанное.');
         $this->reset(['selectPageRows', 'selectedRows']);
     }
 

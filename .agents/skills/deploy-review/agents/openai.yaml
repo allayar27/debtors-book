@@ -1,0 +1,6 @@
+interface:
+  display_name: "Ревью деплоя"
+  short_description: "Проверка релиза Laravel, миграций и плана отката"
+  default_prompt: "$deploy-review Проверь готовность релиза и сценарий отката без запуска деплоя."
+policy:
+  allow_implicit_invocation: true

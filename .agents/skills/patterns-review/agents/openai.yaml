@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ревью паттернов"
+  short_description: "Оценка паттернов и лишних абстракций в Laravel"
+  default_prompt: "$patterns-review Оцени существующие паттерны и покажи, где можно упростить код."

@@ -5,11 +5,11 @@
             <div class="row mb-2">
                 <div class="col-sm-8">
                     <div class="float-left">
-                        <select class="custom-select" wire:model="orderBy" style="width: auto;" data-sortOrder>
+                        <select class="custom-select" wire:model.live="orderBy" style="width: auto;" data-sortOrder>
                           <option value="ASC">по возрастанию</option>
                           <option value="DESC">по убыванию</option>
                         </select>
-                        <select class="custom-select" wire:model="perPage" style="width: auto;" data-sortOrder>
+                        <select class="custom-select" wire:model.live="perPage" style="width: auto;" data-sortOrder>
                             <option value="5">5</option>
                             <option value="15">15</option>
                             <option value="25">25</option>
@@ -55,7 +55,7 @@
                       <i class="bi bi-arrow-down-up ml-2"></i>
                     </span>
                   <div class="icheck-primary d-inline ml-2">
-                        <input wire:model="selectPageRows" type="checkbox" value="" name="todo2" id="todoCheck2">
+                        <input wire:model.live="selectPageRows" type="checkbox" value="" name="todo2" id="todoCheck2">
                         <label for="todoCheck2"></label>
                   </div>
                   </li>
@@ -68,7 +68,7 @@
                     </span>
                     <!-- checkbox -->
                       <div class="icheck-primary d-inline ml-2">
-                        <input wire:model="selectedRows" type="checkbox" value="{{ $notification->id }}" name="todo2" id="{{ $notification->id }}">
+                        <input wire:model.live="selectedRows" type="checkbox" value="{{ $notification->id }}" name="todo2" id="{{ $notification->id }}">
                         <label for="{{ $notification->id }}"></label>
                       </div>
                     <!-- todo text -->
@@ -124,7 +124,7 @@
                 <tr>
                     <th scope="col" width="1%">
                         <div class="icheck-primary d-inline ml-2">
-                          <input wire:model="selectPageRows" type="checkbox" value="" name="todo2" id="todoCheck2">
+                          <input wire:model.live="selectPageRows" type="checkbox" value="" name="todo2" id="todoCheck2">
                           <label for="todoCheck2"></label>
                         </div>
                     </th>
@@ -140,7 +140,7 @@
                     <tr>
                         <th scope="row">
                             <div  class="icheck-primary d-inline ml-2">
-                              <input wire:model="selectedRows" type="checkbox" value="{{ $notification->id }}" name="todo2" id="{{ $notification->id }}">
+                              <input wire:model.live="selectedRows" type="checkbox" value="{{ $notification->id }}" name="todo2" id="{{ $notification->id }}">
                               <label for="{{ $notification->id }}"></label>
                             </div>
                           </th>

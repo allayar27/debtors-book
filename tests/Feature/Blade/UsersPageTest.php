@@ -16,7 +16,8 @@ class UsersPageTest extends TestCase
         $user = User::factory()->create([
             'id' => 1,
             'name' => 'User',
-            'email' => 'test@mail.com'
+            'email' => 'test@mail.com',
+            'role' => 'admin'
         ]);
 
         $response = $this->actingAs($user)->get(route('users'));

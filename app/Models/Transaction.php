@@ -1,40 +1,35 @@
 <?php
 
-
-
 namespace App\Models;
 
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
-
 
 class Transaction extends Model
 {
     use HasFactory;
 
-
     protected $fillable = [
-        'user_id',
-        'debtor_id',
-        'pay_amount',
-        'received_amount',
-        'transaction_remark',
-        'transaction_type',
+        'user_id', 'debtor_id', 'pay_amount', 'received_amount', 'transaction_remark', 'transaction_type',
     ];
 
-    
+    protected $casts = ['pay_amount' => 'decimal:2', 'received_amount' => 'decimal:2'];
 
     public function user()
     {
         return $this->belongsTo(User::class);
     }
 
-
     public function debtor()
     {
         return $this->belongsTo(Debtor::class);
+    }
+
+    public function scopeForOwner(Builder $query, int $userId): Builder
+    {
+        return $query->whereHas('debtor', fn (Builder $debtors) => $debtors->forOwner($userId));
     }
 
     public function getCreatedAtAttribute($value)
@@ -42,44 +37,25 @@ class Transaction extends Model
         return Carbon::parse($value)->format('d/m/Y H:i');
     }
 
-
-    public function scopeSearch($query, $term):void
+    public function amount(): string
     {
-        $query->WhereHas('debtor', function($query) use ($term) {
-            $query->where('name', 'like', '%'. $term.'%');
-        });
-
+        return $this->transaction_type === 'credit' ? $this->pay_amount : $this->received_amount;
     }
 
-    public function scopeTotalDebts():float
+    public function change(): string
     {
-        //return $this->where('transaction_type', 'credit')->sum('pay_amount');
-       return DB::table('transactions')->where('transaction_type', 'credit')->get()->sum('pay_amount');
+        return $this->cancelled_at ? '0.00' : bcsub($this->pay_amount, $this->received_amount, 2);
     }
 
-    public function scopeTotalDebtsPaid():float
+    public static function history(int $owner, ?int $debtorId = null): Builder
     {
-        return DB::table('transactions')->where('transaction_type', 'debit')->get()->sum('received_amount');
+        // Фильтры и пагинация применяются после расчёта остатка по всей истории.
+        $rows = self::forOwner($owner)->when($debtorId, fn ($q) => $q->where('debtor_id', $debtorId))
+            ->select('transactions.*')
+            ->selectRaw('SUM(CASE WHEN cancelled_at IS NULL THEN pay_amount - received_amount ELSE 0 END)
+                OVER (PARTITION BY debtor_id ORDER BY created_at, id ROWS UNBOUNDED PRECEDING) AS remaining');
+
+        return self::fromSub($rows, 'transactions')->with('debtor:id,name')
+            ->orderByDesc('created_at')->orderByDesc('id');
     }
-
-    // public function scopeShowDebtsPercent(): int
-    // {
-    //    $credit = $this->totalDebts();
-    //    $debit = $this->totalDebtsPaid();
-    //    if($credit > 0){
-    //        return round(($credit - $debit) * 100 / $credit);
-    //    }
-    //     return 0;
-    // }
-
-    // public function scopeShowPaidDebtsPercent():int
-    // {
-    //    $credit = $this->totalDebts();
-    //    $debit = $this->totalDebtsPaid();
-    //    if($credit > 0) {
-    //        return ($debit * 100) / $credit;
-    //    }
-    //    return 0;
-    // }
-
 }

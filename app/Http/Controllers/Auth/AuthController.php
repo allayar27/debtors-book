@@ -31,6 +31,8 @@ class AuthController extends Controller
                 'password' => 'неверные логин или пароль!'
             ]);
         }
+
+        $request->session()->regenerate();
         
         return redirect()->route('dashboard')->with('success', 'Вы успешно вошли в систему!');
 
@@ -46,7 +48,9 @@ class AuthController extends Controller
     {
         $validate = $request->validated();
         $user = User::where(['email' => $validate['email']])->first();
-        $action->handle($user);
+        if ($user) {
+            $action->handle($user);
+        }
         return redirect(route('forgot'))->with('success', 'Данные вам успесно отправлены.');
     }
 
@@ -54,6 +58,8 @@ class AuthController extends Controller
     public function logout()
     {
         auth()->logout();
+        request()->session()->invalidate();
+        request()->session()->regenerateToken();
         return redirect('/')->with('success', 'Вы успешно вышли из системы!');
     }
 
